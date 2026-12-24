@@ -5,6 +5,7 @@
  *
  * Authors:
  *	Nyabsi <nyabsi@sovellus.cc>
+ *	Ronald Burns <github@ronaldburns.dev>
  */
 
 #ifndef INPUTS_H
@@ -36,7 +37,18 @@ enum {
 	F_TRACKPAD = 70
 };
 
+enum {
+	INPUT_FINGERS = 0x01,
+	INPUT_PAD = 0x02,
+	INPUT_TRIGGER = 0x04,
+	INPUT_STICK = 0x08,
+	INPUT_FORCE = 0x10,
+	INPUT_ALL = 0x1F
+};
+
 uint32_t inputs_start(void);
+uint32_t inputs_enable(uint8_t what);
+uint8_t inputs_available(void);
 void inputs_tick(void);
 uint8_t inputs_report(uint32_t pressed, bool anyway, uint8_t *r);
 int8_t board_place(uint8_t function);

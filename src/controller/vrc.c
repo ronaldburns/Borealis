@@ -5,6 +5,7 @@
  *
  * Authors:
  *	Nyabsi <nyabsi@sovellus.cc>
+ *	Ronald Burns <github@ronaldburns.dev>
  */
 
 #include "vrc.h"
@@ -63,7 +64,8 @@ enum {
 enum {
 	SET_LIGHTHOUSE_2 = 1,
 	SET_RAW = 2,
-	SET_SCHEDULE = 3
+	SET_SCHEDULE = 3,
+	SET_INPUTS = 0x40
 };
 
 /* VRC_ATTRIBUTES */
@@ -74,7 +76,8 @@ enum {
 	A_HARDWARE = 0x09,
 	A_BOOTLOADER = 0x0A,
 	A_SERIAL = 0x0B,
-	A_MAPPED_VERSION = 0x0D
+	A_MAPPED_VERSION = 0x0D,
+	A_INPUTS = 0x40
 };
 
 enum {
@@ -347,6 +350,7 @@ static void __attribute__((noinline)) command(const uint8_t *m, bool radio)
 
 		if (inputs_mapped())
 			w = attribute(w, A_MAPPED_VERSION, mapped_version());
+		w = attribute(w, A_INPUTS, inputs_available());
 
 		reply[0] = VRC_ATTRIBUTES;
 		reply[1] = w - reply - 2;
@@ -368,6 +372,9 @@ static void __attribute__((noinline)) command(const uint8_t *m, bool radio)
 				sob_set_raw(v != 0);
 			else if (s[0] == SET_SCHEDULE)
 				schedule_set((uint8_t)v);
+			else if (s[0] == SET_INPUTS)
+				wanted = READ_BUTTONS |
+				         inputs_enable((uint8_t)v);
 		}
 		break;
 	case VRC_GET:

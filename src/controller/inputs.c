@@ -5,6 +5,7 @@
  *
  * Authors:
  *	Nyabsi <nyabsi@sovellus.cc>
+ *	Ronald Burns <github@ronaldburns.dev>
  */
 
 /* no fused multiply-add, which rounds differently */
@@ -174,6 +175,13 @@ static struct state now, sent;
 static bool has_trigger, has_stick, has_force, has_mapped;
 static bool has_pad;     /* a trackpad (trackpad.c) */
 static bool has_fingers; /* capacitive finger tracking (capsense.c) */
+
+static uint8_t enabled = INPUT_ALL;
+
+static bool is_on(uint8_t what)
+{
+	return (enabled & what) == what;
+}
 
 static struct {
 	bool moving, rested;
@@ -441,6 +449,20 @@ bool inputs_mapped(void)
 	return has_mapped;
 }
 
+static void clear_off(struct state *s)
+{
+	if (!is_on(INPUT_FINGERS))
+		memset(s->fingers, 0, sizeof s->fingers);
+	if (!is_on(INPUT_PAD))
+		s->touch = 0;
+	if (!is_on(INPUT_TRIGGER))
+		s->trigger = 0;
+	if (!is_on(INPUT_FORCE | INPUT_FINGERS))
+		s->grip = 0;
+	if (!is_on(INPUT_FORCE | INPUT_PAD))
+		s->squeeze = 0;
+}
+
 static void fill(struct state *s)
 {
 	if (s->buttons & 1)
@@ -455,7 +477,7 @@ static void fill(struct state *s)
 	s->x = 0;
 	s->y = 0;
 
-	if (has_stick)
+	if (has_stick && is_on(INPUT_STICK))
 		stick_fill(s);
 }
 
@@ -517,10 +539,13 @@ uint8_t inputs_report(uint32_t pressed, bool anyway, uint8_t *r)
 	s = now;
 	taskEXIT_CRITICAL();
 
-	if (has_mapped)
+	if (has_mapped) {
 		s.buttons = pressed & 0x2000;
-	else
+	} else {
+		clear_off(&s);
 		fill(&s);
+	}
+
 	if (!changed(&s) && !anyway)
 		return 0;
 
@@ -546,22 +571,60 @@ uint8_t inputs_report(uint32_t pressed, bool anyway, uint8_t *r)
 
 void inputs_tick(void)
 {
-	capsense_tick();
-	trackpad_tick();
-
-	if (has_trigger)
+	if (is_on(INPUT_FINGERS))
+		capsense_tick();
+	if (is_on(INPUT_PAD))
+		trackpad_tick();
+	if (has_trigger && is_on(INPUT_TRIGGER))
 		adc_read(trig.adc, trigger_read);
 	if (has_mapped)
 		mapped_poll(mapped_report);
-	if (has_stick) {
+	if (has_stick && is_on(INPUT_STICK)) {
 		adc_read(stick[0].adc, stick_x_read);
 		adc_read(stick[1].adc, stick_y_read);
 	}
 
-	if (has_force) {
+	if (has_force && is_on(INPUT_FORCE | INPUT_FINGERS))
 		adc_read(force[0].adc, grip_read);
+	if (has_force && is_on(INPUT_FORCE | INPUT_PAD))
 		adc_read(force[1].adc, squeeze_read);
-	}
+}
+
+static uint32_t needed(void)
+{
+	uint32_t wanted = 0;
+
+	if (has_pad && is_on(INPUT_PAD))
+		wanted |= READ_PAD;
+	if (has_trigger && is_on(INPUT_TRIGGER))
+		wanted |= READ_TRIGGER;
+	if (has_stick && is_on(INPUT_STICK))
+		wanted |= READ_STICK_X | READ_STICK_Y;
+	if (has_force && is_on(INPUT_FORCE | INPUT_FINGERS))
+		wanted |= READ_SQUEEZE;
+	if (has_force && is_on(INPUT_FORCE | INPUT_PAD))
+		wanted |= READ_GRIP;
+	return wanted;
+}
+
+uint32_t inputs_enable(uint8_t what)
+{
+	taskENTER_CRITICAL();
+	enabled = what & INPUT_ALL;
+	clear_off(&now);
+	taskEXIT_CRITICAL();
+	debug_log("[controller] inputs: 0x%02x\n", enabled);
+
+	return needed();
+}
+
+uint8_t inputs_available(void)
+{
+	if (has_mapped)
+		return 0;
+	return (has_fingers ? INPUT_FINGERS : 0) | (has_pad ? INPUT_PAD : 0) |
+	       (has_trigger ? INPUT_TRIGGER : 0) |
+	       (has_stick ? INPUT_STICK : 0) | (has_force ? INPUT_FORCE : 0);
 }
 
 static void axis_start(struct axis *a, const char *middle, const char *least,
@@ -581,7 +644,6 @@ uint32_t inputs_start(void)
 {
 	static const float usual[8] = { -0.1f, -0.1f,  0.823f, 0.811f,
 	                                0.12f, 0.122f, 1.0f,   1.0f };
-	uint32_t wanted = 0;
 
 	memset(&now, 0, sizeof now);
 	if (strcmp(config_text("mode"), "hmd")) {
@@ -605,8 +667,6 @@ uint32_t inputs_start(void)
 			radio_report_kind(KIND_MAPPED);
 	}
 
-	if (has_pad)
-		wanted |= READ_PAD;
 	if (has_trigger) {
 		trig.moving = trig.rested = false;
 		trig.adc = (uint8_t)board_place(F_TRIGGER);
@@ -614,7 +674,6 @@ uint32_t inputs_start(void)
 		trig.most = (uint16_t)config_int("trigger_field_max", 0);
 		trig.tolerance = config_int("trigger_report_tolerance", 0x1E);
 		trig.smooth = -1.0f;
-		wanted |= 2;
 	}
 
 	if (has_stick) {
@@ -632,7 +691,6 @@ uint32_t inputs_start(void)
 		stick[0].middle = stick[1].middle = UNKNOWN;
 		stick[0].adc = (uint8_t)board_place(F_STICK_X);
 		stick[1].adc = (uint8_t)board_place(F_STICK_Y);
-		wanted |= READ_STICK_X | READ_STICK_Y;
 		axis_start(&stick[0], "thumbstick_center_x", "thumbstick_min_x",
 		           "thumbstick_max_x");
 		axis_start(&stick[1], "thumbstick_center_y", "thumbstick_min_y",
@@ -656,10 +714,9 @@ uint32_t inputs_start(void)
 		g->b = config_float("fsr_grip_B", usual[3]);
 		g->c = config_float("fsr_grip_C", usual[5]);
 		g->d = config_float("fsr_grip_D", usual[7]);
-		wanted |= READ_SQUEEZE | READ_GRIP;
 	}
 
-	return wanted;
+	return needed();
 }
 
 void inputs_pad(const uint8_t v[8])
