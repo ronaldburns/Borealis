@@ -84,7 +84,7 @@ The development environment is a container. You need Linux (or WSL2 on Windows) 
 
    **Windows**
    ```bat
-   "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\tools\lighthouse\bin\win64\lighthouse_watchman_update.exe" -bw3
+   "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\tools\lighthouse\bin\win32\lighthouse_watchman_update.exe" -bw3
    ```
 
 4. Flash the firmware. For a board other than `tl448k6d`, give its file from [Building](#building) in place of `build/firmware.fw`:
@@ -96,7 +96,7 @@ The development environment is a container. You need Linux (or WSL2 on Windows) 
 
    **Windows**
    ```bat
-   "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\tools\lighthouse\bin\win64\lighthouse_watchman_update.exe" -mw3 --via-bootloader --force-update --target=application build\firmware.fw
+   "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\tools\lighthouse\bin\win32\lighthouse_watchman_update.exe" -mw3 --via-bootloader --force-update --target=application build\firmware.fw
    ```
 
 5. Wait for "Successfully updated firmware". The tracker restarts on its own.
