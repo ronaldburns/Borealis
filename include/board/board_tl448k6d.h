@@ -5,6 +5,7 @@
  *
  * Authors:
  *	Nyabsi <nyabsi@sovellus.cc>
+ *	Ronald Burns <github@ronaldburns.dev>
  */
 
 /* Tundra Labs TL448K6D-VR [0xE0xxxxxx-0xE5xxxxxx, 0xF0xxxxxx, 0xF1xxxxxx] */
@@ -12,7 +13,7 @@
 #ifndef BOARD_TL448K6D_H
 #define BOARD_TL448K6D_H
 
-#define BOARD_ACCEPTS(hwid) ((hwid) >> 28 != 0x8)
+#define BOARD_ACCEPTS(hwid) ((hwid) >> 28 != 0x8 && (hwid) >> 24 != 0x11)
 /* the hardware ID of a board that has none stored */
 #define BOARD_HWID_UNSET 0xF0000009
 
