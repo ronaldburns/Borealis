@@ -5,6 +5,7 @@
  *
  * Authors:
  *	Nyabsi <nyabsi@sovellus.cc>
+ *	Ronald Burns <github@ronaldburns.dev>
  */
 
 #include "led_lp5562.h"
@@ -370,6 +371,7 @@ static bool chip_start(int8_t led) /* reset, enable, its own clock, dark */
 		}
 	}
 
+	lp[led].failed = !ok;
 	return ok;
 }
 
@@ -433,6 +435,7 @@ static void steady_or_restart(int8_t led, uint32_t colour)
 	if (lp[led].failed) {
 		lp[led].failed = 0;
 		chip_start(led);
+		settings(led);
 	}
 
 	steady(led, colour);
