@@ -63,9 +63,7 @@ __attribute__((used, retain, noinline)) const char *board_product(void)
 
 __attribute__((used, retain, noinline)) void board_hwid_settings(uint32_t hwid)
 {
-	if (hwid >> 24 == ETEE) {
-		config_set("battery_manager", 0);
-	} else if (hwid >> 24 == MANUS) {
+	if (hwid >> 24 == MANUS) {
 		config_set("battery_manager", 0);
 		config_set("system_led_index", 1);
 	} else if (hwid >> 24 == TUNDRA_TRACKER) {

@@ -17,6 +17,8 @@
 #include "fpga_events.h"
 #include "fpga_load.h"
 #include "fpga_pins.h"
+#include "led_policy.h"
+#include "recovery.h"
 #include "pins.h"
 #include "schedule.h"
 #include "FreeRTOS.h"
@@ -147,6 +149,18 @@ static void reset_pulse(void)
 	irqs_on();
 }
 
+#define WRONG_DESIGN_MS 3000
+
+static void wrong_design(void)
+{
+	debug_log(
+		"FPGA: the design does not answer, it is not one for this board\n");
+	debug_log("FPGA: restarting to the bootloader\n");
+	led_alarm();
+	vTaskDelay(WRONG_DESIGN_MS);
+	reset_to_bootloader();
+}
+
 static void fpga_start_up(void)
 {
 	pin_irq_setup(READY, ready_irq);
@@ -161,6 +175,9 @@ static void fpga_start_up(void)
 	vTaskDelay(10);
 	reset_pulse();
 	fpga_identify();
+	if (fpga_loaded && !fpga_identified())
+		wrong_design();
+
 	fpga_pins_own();
 	irqs_on();
 	nudge();

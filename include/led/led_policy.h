@@ -18,6 +18,7 @@ void led_changed(void);
 void led_shutdown_failed(void);
 void led_identify(void);
 void led_factory(uint32_t colour);
+void led_alarm(void);
 void led_battery_flat(void);
 
 #endif

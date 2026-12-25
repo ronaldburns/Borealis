@@ -202,6 +202,13 @@ void led_factory(uint32_t colour)
 	led_set(LED_ALL, colour, 0, 0, 0);
 }
 
+void led_alarm(void)
+{
+	frozen = true;
+	led_drivers_start();
+	led_set(LED_ALL, blue, 0, 50, 0);
+}
+
 void led_battery_flat(void)
 {
 	led_set(sys, red, 0, 0, 0);

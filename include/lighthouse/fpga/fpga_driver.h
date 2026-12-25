@@ -52,6 +52,7 @@ void fpga_reg_change(uint8_t reg, uint16_t clear, uint16_t set);
 void fpga_ids(uint8_t out[4]);
 uint16_t fpga_version(void);
 bool fpga_answers(void);
+bool fpga_identified(void);
 void fpga_identify(void);
 bool fpga_ready(void);
 bool fpga_demod_ready(void);
