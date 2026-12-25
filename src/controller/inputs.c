@@ -607,6 +607,7 @@ static uint32_t needed(void)
 	return wanted;
 }
 
+#ifdef FEATURE_OPENHOUSE
 uint32_t inputs_enable(uint8_t what)
 {
 	taskENTER_CRITICAL();
@@ -626,6 +627,7 @@ uint8_t inputs_available(void)
 	       (has_trigger ? INPUT_TRIGGER : 0) |
 	       (has_stick ? INPUT_STICK : 0) | (has_force ? INPUT_FORCE : 0);
 }
+#endif
 
 static void axis_start(struct axis *a, const char *middle, const char *least,
                        const char *most)

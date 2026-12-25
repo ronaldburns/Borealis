@@ -350,7 +350,9 @@ static void __attribute__((noinline)) command(const uint8_t *m, bool radio)
 
 		if (inputs_mapped())
 			w = attribute(w, A_MAPPED_VERSION, mapped_version());
+#ifdef FEATURE_OPENHOUSE
 		w = attribute(w, A_INPUTS, inputs_available());
+#endif
 
 		reply[0] = VRC_ATTRIBUTES;
 		reply[1] = w - reply - 2;
@@ -372,9 +374,11 @@ static void __attribute__((noinline)) command(const uint8_t *m, bool radio)
 				sob_set_raw(v != 0);
 			else if (s[0] == SET_SCHEDULE)
 				schedule_set((uint8_t)v);
+#ifdef FEATURE_OPENHOUSE
 			else if (s[0] == SET_INPUTS)
 				wanted = READ_BUTTONS |
 				         inputs_enable((uint8_t)v);
+#endif
 		}
 		break;
 	case VRC_GET:

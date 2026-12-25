@@ -4,17 +4,20 @@
 #
 # Authors:
 #	Nyabsi <nyabsi@sovellus.cc>
+#	Ronald Burns <github@ronaldburns.dev>
 
 # make               build/firmware.elf, .bin and .fw (Watchman firmware format)
 # make BOARD_TYPE=x  the same for another board, into build-x/; the board is
 #                    include/board/board_x.h and src/board/board_x.c
+# make FEATURE_OPENHOUSE=1
+#                    the same with what only openhouse uses, into build-x-openhouse/
 # make clean
 # make format
 # make check-format
 
 BOARD_TYPE ?= tl448k6d
 
-OUT ?= build$(if $(filter tl448k6d,$(BOARD_TYPE)),,-$(BOARD_TYPE))
+OUT ?= build$(if $(filter tl448k6d,$(BOARD_TYPE)),,-$(BOARD_TYPE))$(if $(FEATURE_OPENHOUSE),-openhouse)
 
 CC      := clang
 OBJCOPY := llvm-objcopy
@@ -123,7 +126,8 @@ INC := \
 CPU := --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 
 CFLAGS  := $(CPU) -std=gnu11 -Os -g -ffile-prefix-map=$(CURDIR)=. -ffile-prefix-map=$(TOOLCHAIN)=toolchain -ffunction-sections -fdata-sections -fno-builtin \
-	   -D__SAMG55G19__ -DBOARD=USER_BOARD -DBOARD_HEADER='"board_$(BOARD_TYPE).h"' $(addprefix -I,$(INC))
+	   -D__SAMG55G19__ -DBOARD=USER_BOARD -DBOARD_HEADER='"board_$(BOARD_TYPE).h"' $(addprefix -I,$(INC)) \
+	   $(if $(FEATURE_OPENHOUSE),-DFEATURE_OPENHOUSE)
 LDFLAGS := $(CPU) -nostartfiles -T linker.ld -Wl,--gc-sections,--nmagic
 
 $(OUT)/sob.o: CFLAGS += -ffp-contract=off # This ensures that the arithmetics stay consistent
